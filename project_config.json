@@ -1,0 +1,227 @@
+{
+  "project": "AnimeVerse",
+  "version": "1.0.0",
+  "description": "Anime Recommendation + Tracking + Merchandise platform — runs locally on Ubuntu VM",
+  "status": "complete",
+
+  "ports": {
+    "frontend": 3000,
+    "backend": 5000
+  },
+
+  "database": {
+    "type": "SQLite",
+    "driver": "better-sqlite3",
+    "path_relative_to_backend": "./db/animeverse.db",
+    "tables": [
+      "users",
+      "survey_results",
+      "anime",
+      "characters",
+      "reviews",
+      "watchlist",
+      "favorite_characters",
+      "merch",
+      "cart",
+      "orders"
+    ]
+  },
+
+  "api": {
+    "base_url": "http://localhost:5000/api",
+    "auth_header": "Authorization: Bearer <token>",
+    "endpoints": {
+      "auth": {
+        "POST /auth/register":  "Register new user → returns token + user",
+        "POST /auth/login":     "Login → returns token + user",
+        "GET  /auth/me":        "Get current user (auth required)",
+        "PUT  /auth/profile":   "Update bio/avatar (auth required)",
+        "POST /auth/survey":    "Save onboarding survey (auth required)"
+      },
+      "anime": {
+        "GET  /anime":                    "List anime (query: genre, search, sort, order, page, limit)",
+        "GET  /anime/:id":                "Anime detail + characters + reviews",
+        "POST /anime/:id/reviews":        "Add/update review + rating (auth required)",
+        "GET  /anime/:id/user-status":    "User's watchlist status + review for this anime (auth required)"
+      },
+      "user": {
+        "GET    /user/watchlist":              "Get user's watchlist (auth required)",
+        "POST   /user/watchlist":              "Add/update watchlist entry (auth required)",
+        "DELETE /user/watchlist/:anime_id":    "Remove from watchlist (auth required)",
+        "GET    /user/favorites/characters":   "Get favorite characters (auth required)",
+        "POST   /user/favorites/characters":   "Toggle favorite character (auth required)",
+        "GET    /user/profile":                "Full profile + stats (auth required)"
+      },
+      "recommendations": {
+        "GET /recommendations": "Get ranked recommendations (auth required). Signals: genre match 35%, rating similarity 30%, character affinity 25%, novelty 10%"
+      },
+      "merch": {
+        "GET  /merch":               "List products (query: category, anime_id, search, sort, order)",
+        "GET  /merch/:id":           "Product detail + related",
+        "GET  /merch/cart/items":    "User's cart (auth required)",
+        "POST /merch/cart":          "Add item to cart (auth required)",
+        "PUT  /merch/cart/:id":      "Update cart item quantity (auth required)",
+        "DELETE /merch/cart/:id":    "Remove cart item (auth required)",
+        "DELETE /merch/cart":        "Clear entire cart (auth required)",
+        "POST /merch/checkout":      "Place order, decrement stock, clear cart (auth required)",
+        "GET  /merch/orders/history":"User's order history (auth required)"
+      }
+    }
+  },
+
+  "env_variables": {
+    "backend_file": "backend/.env",
+    "backend": {
+      "PORT":       "5000",
+      "JWT_SECRET": "animeverse_super_secret_key_change_in_prod",
+      "DB_PATH":    "./db/animeverse.db"
+    },
+    "frontend": {
+      "note": "Frontend uses src/api/axios.js — baseURL is hardcoded to http://localhost:5000/api"
+    }
+  },
+
+  "folder_structure": {
+    "animeverse/": {
+      "project_config.json": "This file",
+      "backend/": {
+        ".env":        "Environment variables",
+        "package.json":"Node dependencies + scripts",
+        "server.js":   "Express entry point",
+        "seed.js":     "Database seeder (8 anime, 10 chars, 8 merch)",
+        "db/": {
+          "database.js":    "SQLite connection + all CREATE TABLE statements",
+          "animeverse.db":  "Generated SQLite database file"
+        },
+        "middleware/": {
+          "auth.js": "JWT verification middleware"
+        },
+        "routes/": {
+          "auth.js":            "Register, login, me, profile, survey",
+          "anime.js":           "Anime CRUD + reviews + user-status",
+          "user.js":            "Watchlist + favorites + profile stats",
+          "recommendations.js": "Weighted recommendation engine",
+          "merch.js":           "Products + cart + checkout + orders"
+        }
+      },
+      "frontend/": {
+        "package.json":     "React dependencies",
+        "tailwind.config.js":"Tailwind + custom design tokens",
+        "src/": {
+          "index.js":  "React entry point",
+          "index.css": "Global styles + Tailwind layers + animations",
+          "App.jsx":   "Router + providers (Auth + Cart)",
+          "api/": {
+            "axios.js": "Axios instance with JWT interceptor + 401 auto-logout"
+          },
+          "context/": {
+            "AuthContext.jsx": "Global auth state (user, login, logout, updateUser)",
+            "CartContext.jsx": "Global cart state (count, items, total, add/remove/update)"
+          },
+          "components/": {
+            "Navbar.jsx":    "Fixed top nav with auth state + live cart badge",
+            "AnimeCard.jsx": "Reusable card (cover, rating, genres, hover overlay)",
+            "StarRating.jsx":"Interactive 1–10 star rating widget"
+          },
+          "pages/": {
+            "HomePage.jsx":            "Hero banner + top rated row + newest row + merch CTA",
+            "LoginPage.jsx":           "Split-panel login form",
+            "RegisterPage.jsx":        "Split-panel register form with password strength",
+            "OnboardingPage.jsx":      "3-step survey wizard (genres, mood, experience)",
+            "AnimePage.jsx":           "Browse grid with search + genre + sort filters",
+            "AnimeDetailPage.jsx":     "Banner + info + characters + reviews",
+            "WatchlistPage.jsx":       "Filterable watchlist with inline status update",
+            "ProfilePage.jsx":         "Stats + preferences + recent watchlist",
+            "RecommendationsPage.jsx": "Ranked list with score breakdown per card",
+            "MerchPage.jsx":           "Product grid with category + search filters",
+            "MerchDetailPage.jsx":     "Product detail with qty stepper + related",
+            "CartPage.jsx":            "Cart items + order summary + checkout form + confirmation"
+          }
+        }
+      }
+    }
+  },
+
+  "run_commands": {
+    "step_1_install_backend": "cd animeverse/backend && npm install",
+    "step_2_install_frontend": "cd animeverse/frontend && npm install",
+    "step_3_seed_database": "cd animeverse/backend && npm run seed",
+    "step_4_start_backend": "cd animeverse/backend && npm run dev",
+    "step_5_start_frontend": "cd animeverse/frontend && npm start",
+    "note": "Run step 4 and 5 in separate terminal windows",
+    "urls": {
+      "frontend": "http://localhost:3000",
+      "backend_health": "http://localhost:5000/api/health"
+    }
+  },
+
+  "recommendation_algorithm": {
+    "description": "Logic-based weighted scoring — no AI/ML",
+    "signals": {
+      "genre_match": {
+        "weight": 0.35,
+        "logic": "User's survey genres + genres from anime rated ≥7. Overlap count / total preferred genres. Bonus +0.2 for perfect coverage."
+      },
+      "rating_similarity": {
+        "weight": 0.30,
+        "logic": "Abs diff between anime avg_rating and user's avg rating given. Score = max(0, 1 - diff/4). New users get popularity boost."
+      },
+      "character_affinity": {
+        "weight": 0.25,
+        "logic": "Binary: 1 if user has favorited any character from this anime, 0 otherwise."
+      },
+      "novelty_bonus": {
+        "weight": 0.10,
+        "logic": "1 if anime is not in watchlist at all, 0 if already tracking."
+      }
+    },
+    "exclusions": "Anime marked completed OR already reviewed are excluded before scoring",
+    "output": "Top 12 scored candidates with breakdown per signal + reason tags"
+  },
+
+  "design_system": {
+    "theme": "Dark only",
+    "fonts": {
+      "display": "Bebas Neue (headings, titles)",
+      "body":    "DM Sans (all body text, labels, buttons)",
+      "mono":    "JetBrains Mono (prices, ratings, scores)"
+    },
+    "accent_color": "#e84040",
+    "surface_scale": {
+      "950": "#0a0a0f",
+      "900": "#111118",
+      "800": "#1a1a24",
+      "700": "#22222e",
+      "600": "#2c2c3a",
+      "500": "#3a3a4a"
+    },
+    "text_scale": {
+      "primary":   "#f0f0f5",
+      "secondary": "#9999aa",
+      "muted":     "#66667a"
+    }
+  },
+
+  "phases_completed": {
+    "phase_1": {
+      "status": "complete",
+      "delivered": ["SQLite DB + all 10 tables", "JWT auth API", "Register + Login + Onboarding", "Navbar", "Dark theme design system", "project_config.json"]
+    },
+    "phase_2": {
+      "status": "complete",
+      "delivered": ["Anime list + detail API", "Characters + reviews", "Watchlist API", "Favorites API", "Browse page with filters", "Detail page with banner", "Watchlist page", "Profile page"]
+    },
+    "phase_3": {
+      "status": "complete",
+      "delivered": ["Weighted recommendation engine", "4-signal scoring (genre/rating/character/novelty)", "Score breakdown per anime", "Reason tags", "Recommendations page"]
+    },
+    "phase_4": {
+      "status": "complete",
+      "delivered": ["Merch API (CRUD + checkout + orders)", "CartContext (global state)", "Merch listing + detail pages", "Cart page with qty stepper", "Checkout form + order confirmation", "Navbar live cart badge"]
+    },
+    "phase_5": {
+      "status": "complete",
+      "delivered": ["Live homepage with hero banner + real anime rows", "Polished CSS with transitions + animations", "Scrollbar styling", "Final project_config.json"]
+    }
+  }
+}
